@@ -20,7 +20,7 @@ export const placeName = (place: { label: string; alias?: string }): string =>
   place.alias?.trim() || place.label;
 
 /** Tamanho máximo do apelido de uma parada. */
-export const MAX_ALIAS_LENGTH = 80;
+export const MAX_ALIAS_LENGTH = 120;
 
 /** Limite do tempo de permanência numa parada (12 h). */
 export const MAX_DWELL_MINUTES = 720;

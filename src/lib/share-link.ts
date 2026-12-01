@@ -1,7 +1,9 @@
 /**
- * Link compartilhável da rota. Só leva coordenadas, tempos, travas, pausas e a
- * hora: nenhum nome ou texto livre viaja no link (os nomes são buscados de novo
- * por quem abre), o que fecha a porta para injeção de HTML ou de texto.
+ * Link compartilhável da rota. Leva coordenadas, tempos, travas, pausas, a hora e,
+ * no máximo, o apelido que a pessoa deu a cada parada (ver abaixo). Nenhum outro
+ * texto viaja no link (os nomes dos locais são buscados de novo por quem abre).
+ * O apelido é limpo na entrada e na saída e só é mostrado como texto, nunca como
+ * HTML, o que fecha a porta para injeção.
  *
  * Dois formatos, ambos aceitos na leitura:
  *
@@ -18,11 +20,26 @@
  * - Pausa para descanso: "b<minutos>" no lugar de uma parada (ex.: b20).
  * - Hora obrigatória numa parada com a saída fixa: "f" + AAAAMMDDhhmm (ex.: f202611201100),
  *   junto com a hora de saída "d…" e o "c" na parada; nos parâmetros, f=.
+ * - Apelido da parada (igual nos apps de PC e Android): parâmetros "n<k>=<texto>" no fim
+ *   do endereço, em que k é a posição do item no link (a mesma de p<k>, desde 1, contando
+ *   as pausas): /r/…?n2=Padaria+do+Z%C3%A9. Só texto limpo (sem controles, "<" e ">"),
+ *   até 120 caracteres; em pausas e fora dos itens, é ignorado.
  * - Hora: "d" (saída) ou "a" (chegada) + AAAAMMDDhhmm, hora local
  *   (ex.: d202611190830). No caminho é o último segmento; nos parâmetros, t=.
  */
 import { MAX_STOPS } from "./stops";
-import { MAX_DWELL_MINUTES } from "./types";
+import { MAX_ALIAS_LENGTH, MAX_DWELL_MINUTES } from "./types";
+
+/** Apelido limpo: sem controles nem "<" e ">", espaços normalizados e no máximo 120 caracteres; vazio = null. */
+export function cleanNickname(raw: string): string | null {
+  const text = raw
+    .replace(/[\p{Cc}<>]/gu, "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .join(" ");
+  const cut = Array.from(text).slice(0, MAX_ALIAS_LENGTH).join("").trim();
+  return cut || null;
+}
 
 export interface SharedPoint {
   lat: number;
@@ -32,6 +49,8 @@ export interface SharedPoint {
   locked?: boolean;
   /** A hora "chegar até" do link vale na chegada a esta parada. */
   arriveHere?: boolean;
+  /** Apelido da parada (já limpo). */
+  nickname?: string;
 }
 
 /** Hora escolhida: de saída ou de chegada, no formato do datetime-local (AAAA-MM-DDThh:mm). */
@@ -114,6 +133,7 @@ function build(
   itemTokens: string[],
   timeToken: string | null,
   deadlineToken: string | null = null,
+  nicknames: [number, string][] = [],
 ): SharedRoute | null {
   // No formato de caminho, as horas (saída/chegada e a obrigatória) vêm como últimos segmentos.
   for (let n = 0; n < 2; n++) {
@@ -144,6 +164,12 @@ function build(
     items.push(item);
   }
   if (items.filter((i) => i.kind === "stop").length > MAX_STOPS) return null;
+  // Apelidos: n<k> vale para o k-ésimo item, se for uma parada (em pausas é ignorado).
+  for (const [k, raw] of nicknames) {
+    const item = items[k - 1];
+    const nickname = item?.kind === "stop" ? cleanNickname(raw) : null;
+    if (item?.kind === "stop" && nickname) item.nickname = nickname;
+  }
   return { start, end, items, time, ...(parsedDeadline ? { deadline: parsedDeadline.at } : {}) };
 }
 
@@ -153,6 +179,12 @@ export function parseSharedRoute(pathname: string, search: string): SharedRoute 
   const params = new URLSearchParams(search);
   const timeParam = params.get("t")?.trim() ?? null;
   const deadlineParam = params.get("f")?.trim() ?? null;
+  const nicknames: [number, string][] = [];
+  for (const [key, value] of params.entries()) {
+    const m = /^n(\d{1,2})$/.exec(key);
+    const k = m ? Number(m[1]) : 0;
+    if (k >= 1 && k <= MAX_ITEMS) nicknames.push([k, value]);
+  }
   if (segments[0] === "r" && segments.length >= 3) {
     let decoded: string[];
     try {
@@ -160,7 +192,7 @@ export function parseSharedRoute(pathname: string, search: string): SharedRoute 
     } catch {
       return null;
     }
-    return build(decoded[0], decoded[1], decoded.slice(2), timeParam, deadlineParam);
+    return build(decoded[0], decoded[1], decoded.slice(2), timeParam, deadlineParam, nicknames);
   }
   const start = params.get("s");
   if (!start) return null;
@@ -170,7 +202,7 @@ export function parseSharedRoute(pathname: string, search: string): SharedRoute 
     .filter((e): e is { m: RegExpExecArray; value: string } => e.m !== null)
     .sort((a, b) => Number(a.m[1]) - Number(b.m[1]))
     .map((e) => e.value);
-  return build(start.trim(), params.get("e")?.trim() ?? null, numbered, timeParam, deadlineParam);
+  return build(start.trim(), params.get("e")?.trim() ?? null, numbered, timeParam, deadlineParam, nicknames);
 }
 
 const fmt = (n: number) => String(Number(n.toFixed(5)));
@@ -182,10 +214,19 @@ const endToken = (end: SharedRoute["end"]) =>
 const deadlineToken = (at: string) => `f${at.replace(/\D/g, "").slice(0, 12)}`;
 const timeToken = (time: SharedTime) => `${time.mode === "depart" ? "d" : "a"}${time.at.replace(/\D/g, "").slice(0, 12)}`;
 
-/** Link no formato de caminho: /r/início/fim/parada1/…[/hora] */
+/** Apelidos das paradas como pares n<k>=<texto> (k = posição do item, desde 1). */
+function nicknamePairs(route: SharedRoute): string[] {
+  return route.items.flatMap((item, i) => {
+    const nick = item.kind === "stop" && item.nickname ? cleanNickname(item.nickname) : null;
+    return nick ? [new URLSearchParams({ [`n${i + 1}`]: nick }).toString()] : [];
+  });
+}
+
+/** Link no formato de caminho: /r/início/fim/parada1/…[/hora][?n<k>=apelido] */
 export function sharedPath(route: SharedRoute): string {
   const time = [...(route.time ? [timeToken(route.time)] : []), ...(route.deadline ? [deadlineToken(route.deadline)] : [])];
-  return `/r/${[pointToken(unlocked(route.start)!), endToken(route.end), ...route.items.map(itemToken), ...time].join("/")}`;
+  const nicks = nicknamePairs(route);
+  return `/r/${[pointToken(unlocked(route.start)!), endToken(route.end), ...route.items.map(itemToken), ...time].join("/")}${nicks.length ? `?${nicks.join("&")}` : ""}`;
 }
 
 /** Link no formato de parâmetros: /?s=…&e=…&p1=…[&t=…] */
@@ -195,5 +236,6 @@ export function sharedQuery(route: SharedRoute): string {
   route.items.forEach((item, i) => params.set(`p${i + 1}`, itemToken(item)));
   if (route.time) params.set("t", timeToken(route.time));
   if (route.deadline) params.set("f", deadlineToken(route.deadline));
-  return `/?${params.toString().replace(/%2C/g, ",").replace(/%40/g, "@").replace(/%21/g, "!")}`;
+  const base = params.toString().replace(/%2C/g, ",").replace(/%40/g, "@").replace(/%21/g, "!");
+  return `/?${[base, ...nicknamePairs(route)].join("&")}`;
 }

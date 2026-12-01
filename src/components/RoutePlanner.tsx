@@ -86,7 +86,7 @@ import {
 } from "@/lib/settings";
 import { addStop, isApproximate, isDuplicate, MAX_STOPS } from "@/lib/stops";
 import { MESSAGES } from "@/lib/messages";
-import { MAX_ALIAS_LENGTH, MAX_DWELL_MINUTES, placeName, type LegTimeFn, type Place } from "@/lib/types";
+import { MAX_DWELL_MINUTES, placeName, type LegTimeFn, type Place } from "@/lib/types";
 import {
   hasArrived,
   hasPassed,
@@ -123,7 +123,7 @@ import {
   shiftBreaksAfterRemoval,
   type RestBreak,
 } from "@/lib/breaks";
-import { parseSharedRoute, sharedPath, type SharedItem, type SharedPoint, type SharedRoute } from "@/lib/share-link";
+import { cleanNickname, parseSharedRoute, sharedPath, type SharedItem, type SharedPoint, type SharedRoute } from "@/lib/share-link";
 import {
   newTrack,
   trackArrive,
@@ -699,6 +699,7 @@ export default function RoutePlanner({ fallbackStyleUrl }: { fallbackStyleUrl: s
             lat: row.stop.lat,
             lng: row.stop.lng,
             dwellMinutes: row.stop.dwellMinutes,
+            ...(row.stop.alias ? { nickname: row.stop.alias } : {}),
             ...(locks[row.stop.id] !== undefined ? { locked: true } : {}),
             ...((timeMode === "arrive" && dateTime) || fixedDeadline
               ? route.arriveAtStop === row.stop.id
@@ -770,6 +771,8 @@ export default function RoutePlanner({ fallbackStyleUrl }: { fallbackStyleUrl: s
     for (const item of shared.items) {
       if (item.kind === "stop") {
         const place = toPlace(item);
+        // O apelido do link vale como o nome mostrado (e segue no link ao exportar de novo).
+        if (item.nickname) place.alias = item.nickname;
         if (item.locked) sharedLocks[place.id] = sharedStops.length;
         if (item.arriveHere && (shared.time?.mode === "arrive" || shared.deadline)) sharedArriveStop = place.id;
         sharedStops.push(place);
@@ -1418,7 +1421,7 @@ export default function RoutePlanner({ fallbackStyleUrl }: { fallbackStyleUrl: s
       ...prev,
       stops: prev.stops.map((s) => {
         if (s.id !== id) return s;
-        const alias = name.trim().slice(0, MAX_ALIAS_LENGTH);
+        const alias = cleanNickname(name) ?? "";
         const { alias: _old, ...rest } = s;
         void _old;
         return alias && alias !== s.label ? { ...rest, alias } : rest;
