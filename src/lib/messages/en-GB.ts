@@ -118,8 +118,8 @@ const enGB: Messages = {
 
   summary: {
     stopTimes: "Times at each stop",
-    window: (a: string, b: string) => `between ${a} and ${b}`,
-    windowLegend: (n: number) => `Time to tell the customer (±${n} min)`,
+    window: (a: string, b: string) => `Arrival notice: between ${a} and ${b}`,
+    windowLegend: (n: number) => `±${n} min margin to tell the customer`,
     parts: {
       driving: (d: string) => `${d} driving`,
       atStops: (d: string) => `${d} at stops`,

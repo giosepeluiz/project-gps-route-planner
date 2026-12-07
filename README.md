@@ -6,7 +6,7 @@
 
 ### A melhor ordem para as suas paradas de carro, com trânsito real, traçado pelas ruas e tempo em cada parada.
 
-[![Versão](https://img.shields.io/badge/versão-0.14.0%20beta-f59e0b?style=for-the-badge)](https://github.com/giosepeluiz/project-gps-route-planner)
+[![Versão](https://img.shields.io/badge/versão-0.14.1%20beta-f59e0b?style=for-the-badge)](https://github.com/giosepeluiz/project-gps-route-planner)
 [![Acessar](https://img.shields.io/badge/acessar-online-2456d6?style=for-the-badge&logo=vercel&logoColor=white)](https://rotas.arqueirover.de)
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
@@ -241,9 +241,13 @@ MapLibre GL JS com o estilo Liberty do OpenFreeMap (dados © colaboradores do Op
 
 ## 🕰️ Histórico de versões
 
+### 💬 Versão 0.14.1 (beta)
+
+- Texto do horário do cliente mais claro no Resumo: **Aviso de chegada: entre HH:MM e HH:MM**, com a legenda **Margem de ±N min para avisar o cliente**.
+
 ### 🕒 Versão 0.14.0 (beta)
 
-- **Horário para avisar o cliente:** o Resumo lista cada parada com a hora de chegada e o intervalo `entre HH:MM e HH:MM` (±10 min por padrão; em Configurações dá para escolher ±5 a ±30 ou não mostrar).
+- **Horário para avisar o cliente:** o Resumo lista cada parada com a hora de chegada e o intervalo de chegada (±10 min por padrão; em Configurações dá para escolher ±5 a ±30 ou não mostrar).
 - **Saída e chegada padrão** (Configurações): preenchem as rotas novas, e uma rota só com os padrões não conta como rota guardada.
 - **Links abrem no app Android:** o site publica `/.well-known/assetlinks.json` (App Links).
 

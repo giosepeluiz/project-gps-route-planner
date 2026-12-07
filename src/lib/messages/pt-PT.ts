@@ -118,8 +118,8 @@ const ptPT: Messages = {
 
   summary: {
     stopTimes: "Horários em cada paragem",
-    window: (a: string, b: string) => `entre ${a} e ${b}`,
-    windowLegend: (n: number) => `Horário para avisar o cliente (±${n} min)`,
+    window: (a: string, b: string) => `Aviso de chegada: entre ${a} e ${b}`,
+    windowLegend: (n: number) => `Margem de ±${n} min para avisar o cliente`,
     parts: {
       driving: (d: string) => `${d} a conduzir`,
       atStops: (d: string) => `${d} nas paragens`,
