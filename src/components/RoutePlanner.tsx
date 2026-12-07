@@ -2713,9 +2713,6 @@ export default function RoutePlanner({ fallbackStyleUrl }: { fallbackStyleUrl: s
                       );
                     })}
                   </ol>
-                  {settings.arrivalWindowMinutes > 0 && (
-                    <p className="mt-1.5 text-2xs text-muted">{t.summary.windowLegend(settings.arrivalWindowMinutes)}</p>
-                  )}
                 </div>
               )}
 

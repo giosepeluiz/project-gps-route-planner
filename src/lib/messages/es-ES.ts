@@ -119,7 +119,6 @@ const esES: Messages = {
   summary: {
     stopTimes: "Horas en cada parada",
     window: (a: string, b: string) => `Aviso de llegada: entre ${a} y ${b}`,
-    windowLegend: (n: number) => `Margen de ±${n} min para avisar al cliente`,
     parts: {
       driving: (d: string) => `${d} conduciendo`,
       atStops: (d: string) => `${d} en las paradas`,
