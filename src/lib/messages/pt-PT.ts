@@ -117,6 +117,9 @@ const ptPT: Messages = {
   },
 
   summary: {
+    stopTimes: "Horários em cada paragem",
+    window: (a: string, b: string) => `entre ${a} e ${b}`,
+    windowLegend: (n: number) => `Horário para avisar o cliente (±${n} min)`,
     parts: {
       driving: (d: string) => `${d} a conduzir`,
       atStops: (d: string) => `${d} nas paragens`,
@@ -432,6 +435,13 @@ const ptPT: Messages = {
     defaultDwellHint: "Tempo que cada nova paragem recebe. Pode alterá-lo em cada paragem pelo ícone do relógio.",
     avoidTolls: "Evitar portagens",
     avoidTollsHint: "Desvia das estradas com portagem quando houver alternativa. É uma preferência: sem outro caminho, a rota usa a portagem. Pode tornar a rota mais longa.",
+    arrivalWindow: "Janela de chegada para o cliente",
+    arrivalWindowHint: "Mostra no Resumo um intervalo de chegada em cada paragem.",
+    arrivalWindowOff: "Não mostrar",
+    defaultStart: "Partida predefinida",
+    defaultEnd: "Chegada predefinida",
+    defaultPlaceHint: "Preenche as rotas novas. Pode alterar em cada rota.",
+    removeDefault: "Remover",
     defaultDwellGroup: "Permanência padrão nas novas paragens",
     blocks: "Blocos",
     blocksPosition: "Posição dos blocos",

@@ -57,6 +57,8 @@ import {
 import { legColor } from "@/lib/leg-colors";
 import { haversineMeters } from "@/lib/geo";
 import { cleanLocks, moveStop, removeFromLocks, toggleLock } from "@/lib/locks";
+import { arrivalWindow } from "@/lib/arrival-window";
+import { applyDefaultPlaces, isOnlyDefaults } from "@/lib/default-places";
 import { EMPTY_ROUTE, fixedPlacesOf, isRouteState, normalizeRoute, ROUTE_KEY, type RouteState } from "@/lib/route-state";
 import { optimizeStops } from "@/lib/optimize";
 import {
@@ -223,6 +225,15 @@ function LocateIcon({ busy }: { busy: boolean }) {
   );
 }
 
+/** Preferências lidas direto do localStorage (antes da hidratação). */
+function readSavedSettings(): Settings {
+  try {
+    return normalizeSettings(JSON.parse(window.localStorage.getItem(SETTINGS_KEY) ?? "null"));
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
 /** Rota guardada com algo preenchido, lida direto do localStorage (antes da hidratação). */
 function readSavedRoute(): RouteState | null {
   try {
@@ -231,6 +242,7 @@ function readSavedRoute(): RouteState | null {
     const parsed: unknown = JSON.parse(raw);
     if (!isRouteState(parsed)) return null;
     const route = normalizeRoute(parsed);
+    if (isOnlyDefaults(route, readSavedSettings())) return null;
     return route.start || route.end || route.stops.length > 0 ? route : null;
   } catch {
     return null;
@@ -749,6 +761,11 @@ export default function RoutePlanner({ fallbackStyleUrl }: { fallbackStyleUrl: s
       // Abriu normalmente com uma rota guardada: pergunta se continua ou começa do zero.
       const saved = readSavedRoute();
       if (saved) window.setTimeout(() => setResumeAsk(t.common.stops(saved.stops.length)), 0);
+      // Rota sem paradas: entram a saída e a chegada padrão onde estiverem vazias.
+      const defaults = readSavedSettings();
+      if (defaults.defaultStart || defaults.defaultEnd) {
+        window.setTimeout(() => setRoute((prev) => applyDefaultPlaces(prev, defaults, () => crypto.randomUUID())), 0);
+      }
       return;
     }
     window.history.replaceState(null, "", "/");
@@ -2670,6 +2687,38 @@ export default function RoutePlanner({ fallbackStyleUrl }: { fallbackStyleUrl: s
                 </div>
               </dl>
 
+              {listLegs && stops.length > 0 && (
+                <div>
+                  <ol aria-label={t.summary.stopTimes} className="flex flex-col gap-1.5">
+                    {stops.map((stop, i) => {
+                      const leg = listLegs[i];
+                      if (!leg) return null;
+                      const range =
+                        settings.arrivalWindowMinutes > 0 ? arrivalWindow(leg.arriveAt, settings.arrivalWindowMinutes) : null;
+                      return (
+                        <li key={stop.id}>
+                          <div className="flex items-center gap-2">
+                            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent text-2xs font-semibold text-white dark:text-[#10131c]">
+                              {i + 1}
+                            </span>
+                            <span className="min-w-0 flex-1 truncate text-compact text-ink">{placeName(stop)}</span>
+                            <span className="shrink-0 text-compact font-medium text-ink">{formatTime(leg.arriveAt)}</span>
+                          </div>
+                          {range && (
+                            <p className="text-right text-2xs text-muted">
+                              {t.summary.window(formatTime(range.from), formatTime(range.to))}
+                            </p>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                  {settings.arrivalWindowMinutes > 0 && (
+                    <p className="mt-1.5 text-2xs text-muted">{t.summary.windowLegend(settings.arrivalWindowMinutes)}</p>
+                  )}
+                </div>
+              )}
+
               {isCompact && trip !== null ? null : tripPanel}
 
               <div className="flex items-start justify-between gap-2">
@@ -3056,6 +3105,11 @@ export default function RoutePlanner({ fallbackStyleUrl }: { fallbackStyleUrl: s
       )}
 
       <SettingsDialog
+        suggest={suggestAddresses}
+        resolve={async (text) => {
+          const draft = await resolvePlaceInput(text, bboxRef.current);
+          return draft ? { lat: draft.lat, lng: draft.lng, label: draft.label } : null;
+        }}
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         settings={settings}

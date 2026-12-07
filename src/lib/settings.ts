@@ -1,4 +1,6 @@
 /** Preferências do usuário, salvas em localStorage. */
+import { ARRIVAL_WINDOWS, DEFAULT_ARRIVAL_WINDOW } from "./arrival-window";
+import { normalizeDefaultPlace, type DefaultPlace } from "./default-places";
 import { isLanguageChoice, type LanguageChoice } from "./i18n";
 import { MAX_DWELL_MINUTES } from "./types";
 
@@ -49,6 +51,11 @@ export interface Settings {
   defaultDwellMinutes: number;
   /** Desviar de pedágios ao traçar a rota (preferência; desligado por padrão). */
   avoidTolls: boolean;
+  /** Janela de chegada mostrada para avisar o cliente (± minutos; 0 = não mostrar). */
+  arrivalWindowMinutes: number;
+  /** Saída e chegada que preenchem uma rota nova. */
+  defaultStart: DefaultPlace | null;
+  defaultEnd: DefaultPlace | null;
   layout: BlockLayout;
 }
 
@@ -70,6 +77,9 @@ export const DEFAULT_SETTINGS: Settings = {
   fontSize: "sm",
   defaultDwellMinutes: 0,
   avoidTolls: false,
+  arrivalWindowMinutes: DEFAULT_ARRIVAL_WINDOW,
+  defaultStart: null,
+  defaultEnd: null,
   layout: DEFAULT_LAYOUT,
 };
 
@@ -148,6 +158,11 @@ export function normalizeSettings(value: unknown): Settings {
     defaultDwellMinutes:
       Number.isFinite(dwell) && dwell > 0 ? Math.min(Math.round(dwell), MAX_DWELL_MINUTES) : 0,
     avoidTolls: raw.avoidTolls === true,
+    arrivalWindowMinutes: (ARRIVAL_WINDOWS as readonly unknown[]).includes(raw.arrivalWindowMinutes)
+      ? (raw.arrivalWindowMinutes as number)
+      : DEFAULT_ARRIVAL_WINDOW,
+    defaultStart: normalizeDefaultPlace(raw.defaultStart),
+    defaultEnd: normalizeDefaultPlace(raw.defaultEnd),
     layout: current ? normalizeLayout(raw.layout) : normalizeLayout(DEFAULT_LAYOUT),
   };
 }

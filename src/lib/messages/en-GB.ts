@@ -117,6 +117,9 @@ const enGB: Messages = {
   },
 
   summary: {
+    stopTimes: "Times at each stop",
+    window: (a: string, b: string) => `between ${a} and ${b}`,
+    windowLegend: (n: number) => `Time to tell the customer (±${n} min)`,
     parts: {
       driving: (d: string) => `${d} driving`,
       atStops: (d: string) => `${d} at stops`,
@@ -432,6 +435,13 @@ const enGB: Messages = {
     defaultDwellHint: "Time each new stop gets. You can change it on each stop with the clock icon.",
     avoidTolls: "Avoid tolls",
     avoidTollsHint: "Steers clear of toll roads when there is an alternative. It is a preference: with no other way, the route uses the toll. It may make the route longer.",
+    arrivalWindow: "Customer arrival window",
+    arrivalWindowHint: "Shows an arrival range for each stop in the Summary.",
+    arrivalWindowOff: "Do not show",
+    defaultStart: "Default start",
+    defaultEnd: "Default finish",
+    defaultPlaceHint: "Fills in new routes. You can change it on each route.",
+    removeDefault: "Remove",
     defaultDwellGroup: "Default time at new stops",
     blocks: "Blocks",
     blocksPosition: "Block position",

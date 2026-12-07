@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "de.arqueirover.rotas",
+      "sha256_cert_fingerprints": [
+        "56:A0:63:31:92:24:F7:03:F6:96:CE:FF:80:CF:F5:30:12:D9:E9:E9:AF:6F:99:E5:BC:3A:3C:2E:27:7D:EC:8F",
+        "16:70:F6:B8:8A:5D:9D:B5:76:D2:5A:6E:22:CA:DF:A6:D5:23:E6:83:EA:69:B4:81:95:03:FB:93:D2:C7:1E:56"
+      ]
+    }
+  }
+]

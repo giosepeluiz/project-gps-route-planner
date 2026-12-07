@@ -117,6 +117,9 @@ const esES: Messages = {
   },
 
   summary: {
+    stopTimes: "Horas en cada parada",
+    window: (a: string, b: string) => `entre ${a} y ${b}`,
+    windowLegend: (n: number) => `Hora para avisar al cliente (±${n} min)`,
     parts: {
       driving: (d: string) => `${d} conduciendo`,
       atStops: (d: string) => `${d} en las paradas`,
@@ -432,6 +435,13 @@ const esES: Messages = {
     defaultDwellHint: "Tiempo que recibe cada nueva parada. Puedes cambiarlo en cada parada con el icono del reloj.",
     avoidTolls: "Evitar peajes",
     avoidTollsHint: "Evita las carreteras de peaje cuando hay alternativa. Es una preferencia: si no hay otro camino, la ruta usa el peaje. Puede alargar la ruta.",
+    arrivalWindow: "Franja de llegada para el cliente",
+    arrivalWindowHint: "Muestra en el Resumen un intervalo de llegada en cada parada.",
+    arrivalWindowOff: "No mostrar",
+    defaultStart: "Salida predeterminada",
+    defaultEnd: "Llegada predeterminada",
+    defaultPlaceHint: "Rellena las rutas nuevas. Puedes cambiarlo en cada ruta.",
+    removeDefault: "Quitar",
     defaultDwellGroup: "Estancia predeterminada en las nuevas paradas",
     blocks: "Bloques",
     blocksPosition: "Posición de los bloques",

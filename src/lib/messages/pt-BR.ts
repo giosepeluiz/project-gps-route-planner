@@ -121,6 +121,9 @@ const ptBR = {
   },
 
   summary: {
+    stopTimes: "Horários em cada parada",
+    window: (a: string, b: string) => `entre ${a} e ${b}`,
+    windowLegend: (n: number) => `Horário para avisar o cliente (±${n} min)`,
     parts: {
       driving: (d: string) => `${d} dirigindo`,
       atStops: (d: string) => `${d} nas paradas`,
@@ -439,6 +442,13 @@ const ptBR = {
     defaultDwellHint: "Tempo que cada nova parada recebe. Dá para mudar em cada parada pelo ícone de relógio.",
     avoidTolls: "Evitar pedágios",
     avoidTollsHint: "Desvia das estradas com pedágio quando houver alternativa. É uma preferência: sem outro caminho, a rota usa o pedágio. Pode deixar a rota mais longa.",
+    arrivalWindow: "Janela de chegada para o cliente",
+    arrivalWindowHint: "Mostra no Resumo um intervalo de chegada em cada parada.",
+    arrivalWindowOff: "Não mostrar",
+    defaultStart: "Saída padrão",
+    defaultEnd: "Chegada padrão",
+    defaultPlaceHint: "Preenche as rotas novas. Dá para mudar em cada rota.",
+    removeDefault: "Remover",
     defaultDwellGroup: "Permanência padrão nas novas paradas",
     blocks: "Blocos",
     blocksPosition: "Posição dos blocos",

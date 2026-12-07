@@ -2,7 +2,11 @@
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import DwellPicker from "./DwellPicker";
+import PlaceField from "./PlaceField";
 import { useT } from "./I18nProvider";
+import { ARRIVAL_WINDOWS } from "@/lib/arrival-window";
+import type { DefaultPlace } from "@/lib/default-places";
+import type { AddressSuggestion } from "@/lib/place-input";
 import { LOCALE_NAMES, LOCALES, type LanguageChoice } from "@/lib/i18n";
 import {
   DEFAULT_LAYOUT,
@@ -19,6 +23,9 @@ interface SettingsDialogProps {
   onChange: (next: Settings) => void;
   /** Fecha as configurações e mostra o tutorial de novo. */
   onRestartTutorial: () => void;
+  /** Mesma busca de locais dos campos de início e fim. */
+  suggest: (text: string, signal: AbortSignal) => Promise<AddressSuggestion[]>;
+  resolve: (text: string) => Promise<DefaultPlace | null>;
 }
 
 interface Option<T extends string> {
@@ -93,10 +100,11 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** Tela de configurações: diálogo no centro (desktop) ou em tela cheia (celular). */
-export default function SettingsDialog({ open, onClose, settings, onChange, onRestartTutorial }: SettingsDialogProps) {
+export default function SettingsDialog({ open, onClose, settings, onChange, onRestartTutorial, suggest, resolve }: SettingsDialogProps) {
   const t = useT();
   const ref = useRef<HTMLDialogElement>(null);
   const languageId = useId();
+  const windowId = useId();
 
   useEffect(() => {
     const dialog = ref.current;
@@ -193,6 +201,49 @@ export default function SettingsDialog({ open, onClose, settings, onChange, onRe
               />
             </button>
           </Row>
+          <Row title={t.settings.arrivalWindow} hint={t.settings.arrivalWindowHint} htmlFor={windowId}>
+            <select
+              id={windowId}
+              value={settings.arrivalWindowMinutes}
+              onChange={(e) => set("arrivalWindowMinutes", Number(e.target.value))}
+              className="focus-ring w-full rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-ink outline-none hover:border-line-strong focus:border-accent"
+            >
+              {ARRIVAL_WINDOWS.map((minutes) => (
+                <option key={minutes} value={minutes}>
+                  {minutes === 0 ? t.settings.arrivalWindowOff : `±${minutes} min`}
+                </option>
+              ))}
+            </select>
+          </Row>
+          {(["defaultStart", "defaultEnd"] as const).map((key) => (
+            <Row key={key} title={t.settings[key]} hint={t.settings.defaultPlaceHint}>
+              <PlaceField
+                label={t.settings[key]}
+                value={settings[key]?.label ?? ""}
+                placeholder={t.startEnd.placeholder}
+                suggest={suggest}
+                onSubmit={async (text) => {
+                  const place = await resolve(text);
+                  if (!place) return t.stops.notFound;
+                  set(key, place);
+                  return null;
+                }}
+                onPick={(s) => {
+                  set(key, { lat: s.lat, lng: s.lng, label: s.label });
+                  return null;
+                }}
+              />
+              {settings[key] && (
+                <button
+                  type="button"
+                  onClick={() => set(key, null)}
+                  className="focus-ring self-start rounded-lg border border-line-strong px-3 py-1.5 text-xs font-medium hover:bg-hover"
+                >
+                  {t.settings.removeDefault}
+                </button>
+              )}
+            </Row>
+          ))}
           <Row title={t.settings.defaultDwell} hint={t.settings.defaultDwellHint}>
             <DwellPicker
               label={t.settings.defaultDwellGroup}
